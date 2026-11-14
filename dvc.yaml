@@ -1,0 +1,143 @@
+stages:
+  ingest:
+    cmd: python -m pipeline.ingest
+    deps:
+      - pipeline/ingest.py
+      - floodsight/config.py
+    params:
+      - seed
+      - ingest
+    outs:
+      - data/raw
+
+  validate:
+    cmd: python -m pipeline.validate
+    deps:
+      - pipeline/validate.py
+      - floodsight/config.py
+      - data/raw
+    params:
+      - validate
+    metrics:
+      - metrics/validation.json:
+          cache: false
+
+  prepare:
+    cmd: python -m pipeline.prepare
+    deps:
+      - pipeline/prepare.py
+      - floodsight/config.py
+      - floodsight/preprocess.py
+      - data/raw
+      - metrics/validation.json
+    params:
+      - seed
+      - img_size
+      - prepare
+    outs:
+      - data/processed/segmentation
+      - data/processed/classification
+      - data/processed/splits.json
+
+  train_seg_baseline:
+    cmd: python -m pipeline.train_seg_baseline
+    deps:
+      - pipeline/train_seg_baseline.py
+      - pipeline/_train_utils.py
+      - floodsight/config.py
+      - floodsight/models.py
+      - floodsight/preprocess.py
+      - floodsight/tracking.py
+      - data/processed/segmentation
+    params:
+      - seed
+      - img_size
+      - seg_baseline
+    outs:
+      - models/seg_baseline.pt
+    metrics:
+      - metrics/train_seg_baseline.json:
+          cache: false
+
+  train_seg_unet:
+    cmd: python -m pipeline.train_seg_unet
+    deps:
+      - pipeline/train_seg_unet.py
+      - pipeline/_train_utils.py
+      - floodsight/config.py
+      - floodsight/models.py
+      - floodsight/preprocess.py
+      - floodsight/tracking.py
+      - data/processed/segmentation
+    params:
+      - seed
+      - img_size
+      - seg_unet
+    outs:
+      - models/unet_resnet34.pt
+    metrics:
+      - metrics/train_seg_unet.json:
+          cache: false
+
+  train_cls_baseline:
+    cmd: python -m pipeline.train_cls_baseline
+    deps:
+      - pipeline/train_cls_baseline.py
+      - pipeline/_train_utils.py
+      - floodsight/config.py
+      - floodsight/models.py
+      - floodsight/preprocess.py
+      - floodsight/tracking.py
+      - data/processed/classification
+    params:
+      - seed
+      - img_size
+      - cls_baseline
+    outs:
+      - models/cls_baseline.joblib
+    metrics:
+      - metrics/train_cls_baseline.json:
+          cache: false
+
+  train_cls_resnet:
+    cmd: python -m pipeline.train_cls_resnet
+    deps:
+      - pipeline/train_cls_resnet.py
+      - pipeline/_train_utils.py
+      - floodsight/config.py
+      - floodsight/models.py
+      - floodsight/preprocess.py
+      - floodsight/tracking.py
+      - data/processed/classification
+    params:
+      - seed
+      - img_size
+      - cls_resnet
+    outs:
+      - models/flood_classifier.pt
+    metrics:
+      - metrics/train_cls_resnet.json:
+          cache: false
+
+  evaluate:
+    cmd: python -m pipeline.evaluate
+    deps:
+      - pipeline/evaluate.py
+      - pipeline/_train_utils.py
+      - floodsight/change.py
+      - floodsight/config.py
+      - floodsight/models.py
+      - floodsight/preprocess.py
+      - floodsight/tracking.py
+      - data/processed/segmentation
+      - data/processed/classification
+      - models/seg_baseline.pt
+      - models/unet_resnet34.pt
+      - models/cls_baseline.joblib
+      - models/flood_classifier.pt
+    params:
+      - seed
+      - img_size
+    metrics:
+      - metrics/eval_summary.json:
+          cache: false
