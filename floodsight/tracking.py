@@ -1,6 +1,7 @@
 """DagsHub MLflow configuration and Model Registry tracking."""
 import os
 import mlflow
+import torch
 from dotenv import load_dotenv
 from mlflow.tracking import MlflowClient
 
@@ -20,9 +21,12 @@ def register_pytorch_model(model, registered_name: str, stage: str = "Staging") 
     active_run = mlflow.active_run()
     run_id = active_run.info.run_id
 
+    dummy_input = torch.randn(1, 3, 256, 256)
     mlflow.pytorch.log_model(
         pytorch_model=model,
         artifact_path="model",
+        serialization_format="pickle",
+        input_example=dummy_input,
     )
     model_uri = f"runs:/{run_id}/model"
     reg = mlflow.register_model(model_uri=model_uri, name=registered_name)
