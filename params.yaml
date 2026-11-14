@@ -1,0 +1,10 @@
+﻿seed: 42
+img_size: 256
+
+ingest:
+  segmentation_dataset: "faizalkarim/flood-area-segmentation"
+  classification_dataset: "kmader/satellite-images-of-hurricane-damage"
+  max_cls_per_class: 500
+
+validate:
+  min_image_dim: 32
