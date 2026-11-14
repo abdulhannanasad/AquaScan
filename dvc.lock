@@ -1,0 +1,357 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: python -m pipeline.ingest
+    deps:
+    - path: floodsight/config.py
+      hash: md5
+      md5: a4b5d5f9fd5793daf27788f66542c31e
+      size: 1063
+    - path: pipeline/ingest.py
+      hash: md5
+      md5: 29242a541af548bfa1d1edc7a20e9af5
+      size: 3044
+    params:
+      params.yaml:
+        ingest:
+          segmentation_dataset: faizalkarim/flood-area-segmentation
+          classification_dataset: kmader/satellite-images-of-hurricane-damage
+          max_cls_per_class: 500
+        seed: 42
+    outs:
+    - path: data/raw
+      hash: md5
+      md5: 1aea585553687081498d6675001dd0af.dir
+      size: 115675035
+      nfiles: 1581
+  validate:
+    cmd: python -m pipeline.validate
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: 1aea585553687081498d6675001dd0af.dir
+      size: 115675035
+      nfiles: 1581
+    - path: floodsight/config.py
+      hash: md5
+      md5: a4b5d5f9fd5793daf27788f66542c31e
+      size: 1063
+    - path: pipeline/validate.py
+      hash: md5
+      md5: 857211af1356755b3f3018528735c56b
+      size: 2115
+    params:
+      params.yaml:
+        validate:
+          min_image_dim: 32
+    outs:
+    - path: metrics/validation.json
+      hash: md5
+      md5: 2e9032037b77d5128fd92be5602bdab0
+      size: 118
+  prepare:
+    cmd: python -m pipeline.prepare
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: 1aea585553687081498d6675001dd0af.dir
+      size: 115675035
+      nfiles: 1581
+    - path: floodsight/config.py
+      hash: md5
+      md5: a4b5d5f9fd5793daf27788f66542c31e
+      size: 1063
+    - path: floodsight/preprocess.py
+      hash: md5
+      md5: 62b2c828ff6257c77d8dd82120d3f636
+      size: 2616
+    - path: metrics/validation.json
+      hash: md5
+      md5: 2e9032037b77d5128fd92be5602bdab0
+      size: 118
+    - path: pipeline/prepare.py
+      hash: md5
+      md5: c7ece4feb2e64f0913c2aede87162295
+      size: 2865
+    params:
+      params.yaml:
+        img_size: 256
+        prepare:
+          train_split: 0.7
+          val_split: 0.15
+        seed: 42
+    outs:
+    - path: data/processed/classification
+      hash: md5
+      md5: a7e9914c3684019bfeae77645874a1f9.dir
+      size: 76153034
+      nfiles: 1000
+    - path: data/processed/segmentation
+      hash: md5
+      md5: fd0a67492fb0537a075cf26c47c667af.dir
+      size: 40674692
+      nfiles: 580
+    - path: data/processed/splits.json
+      hash: md5
+      md5: c87125da1089b1f3d9e1c0eef2397e76
+      size: 59
+  train_seg_baseline:
+    cmd: python -m pipeline.train_seg_baseline
+    deps:
+    - path: data/processed/segmentation
+      hash: md5
+      md5: fd0a67492fb0537a075cf26c47c667af.dir
+      size: 40674692
+      nfiles: 580
+    - path: floodsight/config.py
+      hash: md5
+      md5: a4b5d5f9fd5793daf27788f66542c31e
+      size: 1063
+    - path: floodsight/models.py
+      hash: md5
+      md5: ed1921fd1296b07a9c9d2a08fe5a3af0
+      size: 1646
+    - path: floodsight/preprocess.py
+      hash: md5
+      md5: 62b2c828ff6257c77d8dd82120d3f636
+      size: 2616
+    - path: floodsight/tracking.py
+      hash: md5
+      md5: 009425338e9176ec26cf13d338a3b165
+      size: 1480
+    - path: pipeline/_train_utils.py
+      hash: md5
+      md5: 993e16dd6768f98a8f91da4861ba2f34
+      size: 10595
+    - path: pipeline/train_seg_baseline.py
+      hash: md5
+      md5: 60344a6267babe73e267110c661ab4e0
+      size: 901
+    params:
+      params.yaml:
+        img_size: 256
+        seed: 42
+        seg_baseline:
+          epochs: 5
+          batch_size: 8
+          lr: 0.001
+    outs:
+    - path: metrics/train_seg_baseline.json
+      hash: md5
+      md5: be2e99ccbf80a90a9b075e0aec653cf7
+      size: 164
+    - path: models/seg_baseline.pt
+      hash: md5
+      md5: 47b06c0002ffa0d92dbd420a4bf73651
+      size: 26797247
+  train_seg_unet:
+    cmd: python -m pipeline.train_seg_unet
+    deps:
+    - path: data/processed/segmentation
+      hash: md5
+      md5: fd0a67492fb0537a075cf26c47c667af.dir
+      size: 40674692
+      nfiles: 580
+    - path: floodsight/config.py
+      hash: md5
+      md5: a4b5d5f9fd5793daf27788f66542c31e
+      size: 1063
+    - path: floodsight/models.py
+      hash: md5
+      md5: ed1921fd1296b07a9c9d2a08fe5a3af0
+      size: 1646
+    - path: floodsight/preprocess.py
+      hash: md5
+      md5: 62b2c828ff6257c77d8dd82120d3f636
+      size: 2616
+    - path: floodsight/tracking.py
+      hash: md5
+      md5: 009425338e9176ec26cf13d338a3b165
+      size: 1480
+    - path: pipeline/_train_utils.py
+      hash: md5
+      md5: 993e16dd6768f98a8f91da4861ba2f34
+      size: 10595
+    - path: pipeline/train_seg_unet.py
+      hash: md5
+      md5: 13179e62d21a3597cf6c196f735aa169
+      size: 926
+    params:
+      params.yaml:
+        img_size: 256
+        seed: 42
+        seg_unet:
+          epochs: 15
+          batch_size: 8
+          lr: 0.0003
+    outs:
+    - path: metrics/train_seg_unet.json
+      hash: md5
+      md5: 21e4ebc9902133a0753fd170cb0b71c4
+      size: 161
+    - path: models/unet_resnet34.pt
+      hash: md5
+      md5: 4c53b3b24861cff611222b41be072b1e
+      size: 97921083
+  train_cls_baseline:
+    cmd: python -m pipeline.train_cls_baseline
+    deps:
+    - path: data/processed/classification
+      hash: md5
+      md5: a7e9914c3684019bfeae77645874a1f9.dir
+      size: 76153034
+      nfiles: 1000
+    - path: floodsight/config.py
+      hash: md5
+      md5: a4b5d5f9fd5793daf27788f66542c31e
+      size: 1063
+    - path: floodsight/models.py
+      hash: md5
+      md5: ed1921fd1296b07a9c9d2a08fe5a3af0
+      size: 1646
+    - path: floodsight/preprocess.py
+      hash: md5
+      md5: 62b2c828ff6257c77d8dd82120d3f636
+      size: 2616
+    - path: floodsight/tracking.py
+      hash: md5
+      md5: 009425338e9176ec26cf13d338a3b165
+      size: 1480
+    - path: pipeline/_train_utils.py
+      hash: md5
+      md5: 993e16dd6768f98a8f91da4861ba2f34
+      size: 10595
+    - path: pipeline/train_cls_baseline.py
+      hash: md5
+      md5: a6518336e72a807f8ca3c0066deacd48
+      size: 3698
+    params:
+      params.yaml:
+        cls_baseline:
+          max_iter: 500
+        img_size: 256
+        seed: 42
+    outs:
+    - path: metrics/train_cls_baseline.json
+      hash: md5
+      md5: 1367620c027c58201ff9ea44ae61fe8e
+      size: 191
+    - path: models/cls_baseline.joblib
+      hash: md5
+      md5: c6348e0d120405fd13a48e9047686d4c
+      size: 1711
+  train_cls_resnet:
+    cmd: python -m pipeline.train_cls_resnet
+    deps:
+    - path: data/processed/classification
+      hash: md5
+      md5: a7e9914c3684019bfeae77645874a1f9.dir
+      size: 76153034
+      nfiles: 1000
+    - path: floodsight/config.py
+      hash: md5
+      md5: a4b5d5f9fd5793daf27788f66542c31e
+      size: 1063
+    - path: floodsight/models.py
+      hash: md5
+      md5: ed1921fd1296b07a9c9d2a08fe5a3af0
+      size: 1646
+    - path: floodsight/preprocess.py
+      hash: md5
+      md5: 62b2c828ff6257c77d8dd82120d3f636
+      size: 2616
+    - path: floodsight/tracking.py
+      hash: md5
+      md5: 009425338e9176ec26cf13d338a3b165
+      size: 1480
+    - path: pipeline/_train_utils.py
+      hash: md5
+      md5: 993e16dd6768f98a8f91da4861ba2f34
+      size: 10595
+    - path: pipeline/train_cls_resnet.py
+      hash: md5
+      md5: 81dac8c0d8ccd2f670afd9500f48c26d
+      size: 4762
+    params:
+      params.yaml:
+        cls_resnet:
+          epochs: 8
+          batch_size: 16
+          lr: 0.0003
+        img_size: 256
+        seed: 42
+    outs:
+    - path: metrics/train_cls_resnet.json
+      hash: md5
+      md5: d91c784bdf54194ad47895051c310b6c
+      size: 175
+    - path: models/flood_classifier.pt
+      hash: md5
+      md5: e9961ba3e34c37721f60e5afd75aebd0
+      size: 44788491
+  evaluate:
+    cmd: python -m pipeline.evaluate
+    deps:
+    - path: data/processed/classification
+      hash: md5
+      md5: a7e9914c3684019bfeae77645874a1f9.dir
+      size: 76153034
+      nfiles: 1000
+    - path: data/processed/segmentation
+      hash: md5
+      md5: fd0a67492fb0537a075cf26c47c667af.dir
+      size: 40674692
+      nfiles: 580
+    - path: floodsight/change.py
+      hash: md5
+      md5: 6bb64eba7f9e41a50f3d1566496ac5c8
+      size: 809
+    - path: floodsight/config.py
+      hash: md5
+      md5: a4b5d5f9fd5793daf27788f66542c31e
+      size: 1063
+    - path: floodsight/models.py
+      hash: md5
+      md5: ed1921fd1296b07a9c9d2a08fe5a3af0
+      size: 1646
+    - path: floodsight/preprocess.py
+      hash: md5
+      md5: 62b2c828ff6257c77d8dd82120d3f636
+      size: 2616
+    - path: floodsight/tracking.py
+      hash: md5
+      md5: 009425338e9176ec26cf13d338a3b165
+      size: 1480
+    - path: models/cls_baseline.joblib
+      hash: md5
+      md5: c6348e0d120405fd13a48e9047686d4c
+      size: 1711
+    - path: models/flood_classifier.pt
+      hash: md5
+      md5: e9961ba3e34c37721f60e5afd75aebd0
+      size: 44788491
+    - path: models/seg_baseline.pt
+      hash: md5
+      md5: 47b06c0002ffa0d92dbd420a4bf73651
+      size: 26797247
+    - path: models/unet_resnet34.pt
+      hash: md5
+      md5: 4c53b3b24861cff611222b41be072b1e
+      size: 97921083
+    - path: pipeline/_train_utils.py
+      hash: md5
+      md5: 993e16dd6768f98a8f91da4861ba2f34
+      size: 10595
+    - path: pipeline/evaluate.py
+      hash: md5
+      md5: 570c51e6f735883fce36b1e0d75cb8be
+      size: 6407
+    params:
+      params.yaml:
+        img_size: 256
+        seed: 42
+    outs:
+    - path: metrics/eval_summary.json
+      hash: md5
+      md5: bdd64b0a535e3c674f0b14e55a9b9992
+      size: 1242

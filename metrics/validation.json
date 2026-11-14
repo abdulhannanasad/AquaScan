@@ -1,0 +1,6 @@
+{
+  "status": "passed",
+  "segmentation_pairs": 290,
+  "classification_no_flood": 500,
+  "classification_flood": 500
+}

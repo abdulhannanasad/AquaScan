@@ -1,0 +1,9 @@
+{
+  "model": "ResNet-18",
+  "val_accuracy": 0.9667,
+  "val_precision": 0.9605,
+  "val_recall": 0.9733,
+  "val_f1": 0.9669,
+  "val_roc_auc": 0.9913,
+  "cpu_latency_ms": 90.42
+}

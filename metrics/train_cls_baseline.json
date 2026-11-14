@@ -1,0 +1,9 @@
+{
+  "model": "LogisticRegression-ColorHist",
+  "val_accuracy": 0.8,
+  "val_precision": 0.8358,
+  "val_recall": 0.7467,
+  "val_f1": 0.7887,
+  "val_roc_auc": 0.8231,
+  "cpu_latency_ms": 0.178
+}

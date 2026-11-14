@@ -1,0 +1,8 @@
+{
+  "model": "MobileNetV2-UNet",
+  "val_miou": 0.7784,
+  "val_dice": 0.8415,
+  "val_water_iou": 0.7264,
+  "val_pixel_accuracy": 0.8831,
+  "cpu_latency_ms": 101.46
+}

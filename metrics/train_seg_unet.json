@@ -1,0 +1,8 @@
+{
+  "model": "UNet-ResNet34",
+  "val_miou": 0.8124,
+  "val_dice": 0.8718,
+  "val_water_iou": 0.7727,
+  "val_pixel_accuracy": 0.9016,
+  "cpu_latency_ms": 266.32
+}
