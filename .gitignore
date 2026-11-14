@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Secrets & local MLflow artifacts
+.env
+mlruns/
+mlartifacts/
+mlflow.db
+
+# DVC local cache & credentials (never commit config.local)
+.dvc/cache/
+.dvc/tmp/
+.dvc/config.local
+
+# Datasets & trained weights (versioned by DVC, never Git)
+/data/raw/
+/data/processed/
+/models/*.pt
+/models/*.pth
+/models/*.joblib
+/models/*.pkl
+
+# Local commit staging packages (meta-folder for applying commits)
+commits/
