@@ -8,3 +8,25 @@ ingest:
 
 validate:
   min_image_dim: 32
+
+prepare:
+  train_split: 0.70
+  val_split: 0.15
+
+seg_baseline:
+  epochs: 5
+  batch_size: 8
+  lr: 0.001
+
+seg_unet:
+  epochs: 15
+  batch_size: 8
+  lr: 0.0003
+
+cls_baseline:
+  max_iter: 500
+
+cls_resnet:
+  epochs: 8
+  batch_size: 16
+  lr: 0.0003
