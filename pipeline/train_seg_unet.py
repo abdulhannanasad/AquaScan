@@ -20,7 +20,7 @@ def main() -> None:
         epochs=int(cfg["epochs"]),
         batch_size=int(cfg["batch_size"]),
         lr=float(cfg["lr"]),
-        registered_name="floodsight-unet-resnet34",
+        registered_name="AquaScan-mseg-resnet34",
     )
 
 

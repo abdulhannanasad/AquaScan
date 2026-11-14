@@ -268,6 +268,12 @@ def train_segmentation_model(
                 registered_name=registered_name,
                 stage="Staging",
             )
+        else:
+            mlflow.pytorch.log_model(
+                pytorch_model=model.cpu().eval(),
+                artifact_path="model",
+                serialization_format="pickle",
+            )
 
         out_metrics.parent.mkdir(parents=True, exist_ok=True)
         out_metrics.write_text(json.dumps(result, indent=2), encoding="utf-8")

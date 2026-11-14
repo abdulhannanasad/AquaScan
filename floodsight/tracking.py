@@ -18,23 +18,25 @@ def setup_mlflow(experiment_name: str) -> None:
 
 def register_pytorch_model(model, registered_name: str, stage: str = "Staging") -> None:
     """Log model to MLflow, register in Model Registry, and transition to Staging."""
-    active_run = mlflow.active_run()
-    run_id = active_run.info.run_id
-
-    dummy_input = torch.randn(1, 3, 256, 256)
+    # Log and register in one shot using registered_model_name
     mlflow.pytorch.log_model(
         pytorch_model=model,
         artifact_path="model",
+        registered_model_name=registered_name,
         serialization_format="pickle",
-        input_example=dummy_input,
     )
-    model_uri = f"runs:/{run_id}/model"
-    reg = mlflow.register_model(model_uri=model_uri, name=registered_name)
 
+    # Transition to requested stage (Staging)
     client = MlflowClient()
-    client.transition_model_version_stage(
-        name=registered_name,
-        version=reg.version,
-        stage=stage,
-        archive_existing_versions=False,
-    )
+    versions = client.search_model_versions(f"name='{registered_name}'")
+    if versions:
+        latest = max(versions, key=lambda v: int(v.version))
+        try:
+            client.transition_model_version_stage(
+                name=registered_name,
+                version=latest.version,
+                stage=stage,
+                archive_existing_versions=False,
+            )
+        except Exception as e:
+            print(f"[tracking] Stage transition warning: {e}")

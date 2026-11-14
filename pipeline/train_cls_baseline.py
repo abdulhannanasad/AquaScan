@@ -84,6 +84,7 @@ def main() -> None:
         }
         mlflow.log_metrics({k: v for k, v in result.items() if isinstance(v, (int, float))})
         mlflow.log_artifact(str(CLS_BASELINE_WEIGHTS))
+        mlflow.sklearn.log_model(model, artifact_path="model")
 
         out_metrics = METRICS_DIR / "train_cls_baseline.json"
         out_metrics.parent.mkdir(parents=True, exist_ok=True)

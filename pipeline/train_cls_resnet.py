@@ -117,7 +117,7 @@ def main() -> None:
 
         register_pytorch_model(
             model=model.cpu().eval(),
-            registered_name="floodsight-resnet18-classifier",
+            registered_name="AquaScan-mcls-resnet18",
             stage="Staging",
         )
 
