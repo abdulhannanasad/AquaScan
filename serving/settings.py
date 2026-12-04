@@ -74,7 +74,7 @@ def load_settings() -> Settings:
         admin_token=_env("ADMIN_TOKEN"),
         github_repo=_env("GITHUB_REPO"),
         github_token=_env("GITHUB_DISPATCH_TOKEN"),
-        github_workflow=_env("GITHUB_WORKFLOW", "retrain.yml"),
+        github_workflow=_env("RETRAIN_WORKFLOW", "retrain.yml"),
         github_ref=_env("GITHUB_REF_TO_RUN", "main"),
         auto_retrain=_flag("AUTO_RETRAIN"),
         retrain_cooldown_s=int(_env("RETRAIN_COOLDOWN_S", "86400")),
