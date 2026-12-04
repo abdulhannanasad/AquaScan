@@ -71,10 +71,10 @@ pip install -r requirements.txt
 2. Copy `.env.example` to `.env` and fill in your DagsHub credentials (never commit `.env`):
 
 ```ini
-DAGSHUB_REPO_OWNER=<your-dagshub-username>
-DAGSHUB_REPO_NAME=<your-dagshub-repo>
-MLFLOW_TRACKING_USERNAME=<your-dagshub-username>
-MLFLOW_TRACKING_PASSWORD=<your-dagshub-token>
+DAGSHUB_REPO_OWNER=https://dagshub.com/haziqk12211
+DAGSHUB_REPO_NAME=https://dagshub.com/haziqk12211/AquaScan
+MLFLOW_TRACKING_USERNAME=https://dagshub.com/abdulhannanasad/AquaScan.mlflow/
+MLFLOW_TRACKING_PASSWORD=4dafc68a512450d8c21ec14c83d30cbc7caaa5ef
 ```
 
 3. Initialize DVC and configure DagsHub storage as the remote:
@@ -134,3 +134,30 @@ git clone <repo-url> && cd floodsight
 pip install -r requirements.txt
 dvc pull
 ```
+
+
+---
+
+## Phase 2: production service (API, containers, CI/CD, monitoring)
+
+The Phase 1 pipeline is now served as a monitored, containerised service.
+
+```bash
+cp .env.example .env && docker compose up --build   # API :8000, UI :8501, Grafana :3000, Prometheus :9090
+pytest                                               # 40+ tests, no GPU or network needed
+ruff check .                                         # lint (same command CI runs)
+```
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /predict` | `image` -> flood probability + water mask; or `pre` + `post` -> newly flooded vs permanent water |
+| `GET /health` | model status and versions (503 until both models are loaded) |
+| `GET /metrics` | Prometheus metrics (latency, errors, predictions, drift PSI, model versions) |
+| `GET /drift` | drift report and retraining state |
+| `POST /retrain`, `POST /reload-model` | admin (`X-Admin-Token`): trigger the retraining workflow / hot-reload models |
+
+New in the repo: `serving/` (API), `frontend/` (Streamlit), `monitoring/` (Prometheus + Grafana),
+`.github/workflows/` (CI/CD and retraining), `pipeline/make_reference.py` (new DVC stage `reference`),
+`scripts/` (traffic simulator, quality gate). Models are loaded from `models/` or the MLflow registry (Staging).
+Setup of GitHub, AWS and the retraining hook is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md);
+the architecture diagram is [docs/architecture.png](docs/architecture.png).

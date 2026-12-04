@@ -1,0 +1,18 @@
+# Inference service (API container). In Docker/CI, install CPU-only PyTorch first:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# Phase 1 training dependencies stay in requirements.txt.
+numpy>=1.26
+opencv-python-headless>=4.9
+pillow>=10.0
+pyyaml>=6.0
+scikit-learn>=1.4        # floodsight/models.py (Phase 1) imports LogisticRegression at module level
+torch>=2.2
+torchvision>=0.17
+segmentation-models-pytorch>=0.3.4
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9  # file uploads
+prometheus-client>=0.20
+requests>=2.31
+mlflow-skinny>=2.14      # MLflow client only: registry lookup + artifact download
+boto3>=1.34              # needed only if the MLflow artifact store is S3-compatible

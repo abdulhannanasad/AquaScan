@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 850" width="1280" height="850" font-family="Helvetica, Arial, DejaVu Sans, sans-serif">
+<defs><marker id="m-2563eb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker><marker id="m-16a34a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/></marker><marker id="m-ea580c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker><marker id="m-7c3aed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker></defs>
+<style>.grp{font:700 13px Helvetica,Arial,sans-serif;letter-spacing:.04em}.t{font:700 14px Helvetica,Arial,sans-serif;fill:#0f172a}.s{font:12px Helvetica,Arial,sans-serif;fill:#475569}.lb{font:600 11px Helvetica,Arial,sans-serif}.h{font:700 22px Helvetica,Arial,sans-serif;fill:#0f172a}.hs{font:13px Helvetica,Arial,sans-serif;fill:#64748b}</style>
+<rect width="1280" height="850" fill="#f8fafc"/>
+<text x="30" y="40" class="h">AquaScan / FloodSight: production architecture</text>
+<text x="30" y="60" class="hs">Data and models (DagsHub) · CI/CD (GitHub Actions) · serving and monitoring (AWS EC2, Docker Compose)</text>
+<rect x="30" y="80" width="280" height="570" rx="14" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="46" y="104" class="grp" fill="#15803d">SOURCE &amp; CI/CD · GitHub</text>
+<rect x="410" y="80" width="840" height="150" rx="14" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="426" y="104" class="grp" fill="#c2410c">DATA &amp; MODELS · DagsHub</text>
+<rect x="410" y="270" width="840" height="430" rx="14" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="426" y="294" class="grp" fill="#1d4ed8">RUNTIME · AWS EC2 (Ubuntu, t3.medium) · Docker Compose</text>
+<rect x="50" y="112" width="240" height="38" rx="9" fill="#fff" stroke="#15803d" stroke-width="1.6"/>
+<rect x="50" y="112" width="6" height="38" rx="3" fill="#15803d"/>
+<text x="68" y="136" class="t">Developer</text>
+<rect x="50" y="195" width="240" height="62" rx="9" fill="#fff" stroke="#15803d" stroke-width="1.6"/>
+<rect x="50" y="195" width="6" height="62" rx="3" fill="#15803d"/>
+<text x="68" y="219" class="t">GitHub repository</text>
+<text x="68" y="239" class="s">code · dvc.lock · workflows</text>
+<rect x="50" y="285" width="240" height="112" rx="9" fill="#fff" stroke="#15803d" stroke-width="1.6"/>
+<rect x="50" y="285" width="6" height="112" rx="3" fill="#15803d"/>
+<text x="68" y="309" class="t">CI/CD  (ci.yml)</text>
+<text x="68" y="329" class="s">1 lint (ruff)  2 pytest (42+ tests)</text>
+<text x="68" y="345" class="s">3 validate compose + Prometheus</text>
+<text x="68" y="361" class="s">4 build images + smoke test</text>
+<text x="68" y="377" class="s">5 push to GHCR · 6 deploy</text>
+<rect x="50" y="430" width="240" height="56" rx="9" fill="#fff" stroke="#15803d" stroke-width="1.6"/>
+<rect x="50" y="430" width="6" height="56" rx="3" fill="#15803d"/>
+<text x="68" y="454" class="t">GHCR image registry</text>
+<text x="68" y="474" class="s">aquascan-api · aquascan-ui</text>
+<rect x="50" y="520" width="240" height="110" rx="9" fill="#fff" stroke="#ea580c" stroke-width="1.6"/>
+<rect x="50" y="520" width="6" height="110" rx="3" fill="#ea580c"/>
+<text x="68" y="544" class="t">Retrain  (retrain.yml)</text>
+<text x="68" y="564" class="s">dvc pull · dvc repro --force</text>
+<text x="68" y="580" class="s">evaluate · quality gate</text>
+<text x="68" y="596" class="s">(F1 ≥ 0.90, mIoU ≥ 0.78)</text>
+<text x="68" y="612" class="s">refresh drift reference · dvc push</text>
+<rect x="430" y="120" width="380" height="92" rx="9" fill="#fff" stroke="#c2410c" stroke-width="1.6"/>
+<rect x="430" y="120" width="6" height="92" rx="3" fill="#c2410c"/>
+<text x="448" y="144" class="t">DVC remote storage (S3-compatible)</text>
+<text x="448" y="164" class="s">versioned dataset, processed splits,</text>
+<text x="448" y="180" class="s">model .pt files, metrics/reference_stats.json</text>
+<rect x="850" y="120" width="380" height="92" rx="9" fill="#fff" stroke="#c2410c" stroke-width="1.6"/>
+<rect x="850" y="120" width="6" height="92" rx="3" fill="#c2410c"/>
+<text x="868" y="144" class="t">MLflow tracking + Model Registry</text>
+<text x="868" y="164" class="s">runs, params, metrics; models registered</text>
+<text x="868" y="180" class="s">per version; API serves stage = Staging</text>
+<rect x="440" y="330" width="190" height="82" rx="9" fill="#fff" stroke="#1d4ed8" stroke-width="1.6"/>
+<rect x="440" y="330" width="6" height="82" rx="3" fill="#1d4ed8"/>
+<text x="458" y="354" class="t">Streamlit UI  :8501</text>
+<text x="458" y="374" class="s">single image · before/after</text>
+<text x="458" y="390" class="s">monitoring tab</text>
+<rect x="700" y="330" width="260" height="150" rx="9" fill="#fff" stroke="#1d4ed8" stroke-width="1.6"/>
+<rect x="700" y="330" width="6" height="150" rx="3" fill="#1d4ed8"/>
+<text x="718" y="354" class="t">FastAPI inference API  :8000</text>
+<text x="718" y="374" class="s">POST /predict   GET /health</text>
+<text x="718" y="390" class="s">GET /metrics   GET /drift</text>
+<text x="718" y="406" class="s">POST /retrain, /reload (admin)</text>
+<text x="718" y="422" class="s">ModelStore: U-Net + ResNet-18</text>
+<text x="718" y="438" class="s">PSI drift monitor (200-req window)</text>
+<rect x="1000" y="330" width="230" height="110" rx="9" fill="#fff" stroke="#7c3aed" stroke-width="1.6"/>
+<rect x="1000" y="330" width="6" height="110" rx="3" fill="#7c3aed"/>
+<text x="1018" y="354" class="t">Structured JSON logs</text>
+<text x="1018" y="374" class="s">request_id · latency · status</text>
+<text x="1018" y="390" class="s">drift + retrain events</text>
+<text x="1018" y="406" class="s">docker compose logs api</text>
+<rect x="700" y="545" width="190" height="100" rx="9" fill="#fff" stroke="#7c3aed" stroke-width="1.6"/>
+<rect x="700" y="545" width="6" height="100" rx="3" fill="#7c3aed"/>
+<text x="718" y="569" class="t">Prometheus  :9090</text>
+<text x="718" y="589" class="s">scrape /metrics (10 s)</text>
+<text x="718" y="605" class="s">alert rules: 5xx, p95 latency,</text>
+<text x="718" y="621" class="s">drift, retrain recommended</text>
+<rect x="930" y="545" width="190" height="100" rx="9" fill="#fff" stroke="#7c3aed" stroke-width="1.6"/>
+<rect x="930" y="545" width="6" height="100" rx="3" fill="#7c3aed"/>
+<text x="948" y="569" class="t">Grafana  :3000</text>
+<text x="948" y="589" class="s">provisioned dashboard</text>
+<text x="948" y="605" class="s">14 panels: latency, errors,</text>
+<text x="948" y="621" class="s">PSI per feature, versions</text>
+<rect x="440" y="735" width="560" height="54" rx="9" fill="#fff" stroke="#334155" stroke-width="1.6"/>
+<rect x="440" y="735" width="6" height="54" rx="3" fill="#334155"/>
+<text x="458" y="759" class="t">Users (browser / API clients)</text>
+<text x="458" y="779" class="s">upload image(s), read dashboards</text>
+<path d="M535,735 L535,412" fill="none" stroke="#2563eb" stroke-width="2.2" marker-end="url(#m-2563eb)"/>
+<text x="545" y="650" class="lb" text-anchor="start" fill="#2563eb" stroke="#fff" stroke-width="4" paint-order="stroke">HTTPS/HTTP</text>
+<path d="M630,371 L700,371" fill="none" stroke="#2563eb" stroke-width="2.2" marker-end="url(#m-2563eb)"/>
+<text x="637" y="362" class="lb" text-anchor="start" fill="#2563eb" stroke="#fff" stroke-width="4" paint-order="stroke">REST</text>
+<path d="M900,330 L900,212" fill="none" stroke="#2563eb" stroke-width="2.2" marker-end="url(#m-2563eb)"/>
+<text x="910" y="262" class="lb" text-anchor="start" fill="#2563eb" stroke="#fff" stroke-width="4" paint-order="stroke">load Staging models</text>
+<text x="910" y="275" class="lb" text-anchor="start" fill="#2563eb" stroke="#fff" stroke-width="4" paint-order="stroke">(hot reload)</text>
+<path d="M170,150 L170,195" fill="none" stroke="#16a34a" stroke-width="2.2" marker-end="url(#m-16a34a)"/>
+<text x="180" y="177" class="lb" text-anchor="start" fill="#16a34a" stroke="#fff" stroke-width="4" paint-order="stroke">git push</text>
+<path d="M170,257 L170,285" fill="none" stroke="#16a34a" stroke-width="2.2" marker-end="url(#m-16a34a)"/>
+<path d="M170,397 L170,430" fill="none" stroke="#16a34a" stroke-width="2.2" marker-end="url(#m-16a34a)"/>
+<text x="180" y="418" class="lb" text-anchor="start" fill="#16a34a" stroke="#fff" stroke-width="4" paint-order="stroke">push</text>
+<path d="M290,458 L410,458" fill="none" stroke="#16a34a" stroke-width="2.2" marker-end="url(#m-16a34a)"/>
+<text x="346" y="475" class="lb" text-anchor="start" fill="#16a34a" stroke="#fff" stroke-width="4" paint-order="stroke">SSH deploy</text>
+<text x="346" y="488" class="lb" text-anchor="start" fill="#16a34a" stroke="#fff" stroke-width="4" paint-order="stroke">compose up</text>
+<path d="M290,575 L330,575 L330,166 L430,166" fill="none" stroke="#ea580c" stroke-width="2.2" marker-end="url(#m-ea580c)"/>
+<path d="M740,330 L740,252 L290,252" fill="none" stroke="#ea580c" stroke-width="2.2" marker-end="url(#m-ea580c)"/>
+<text x="735" y="245" class="lb" text-anchor="end" fill="#ea580c" stroke="#fff" stroke-width="4" paint-order="stroke">workflow_dispatch (drift persists)</text>
+<path d="M795,545 L795,480" fill="none" stroke="#7c3aed" stroke-width="2.2" marker-end="url(#m-7c3aed)"/>
+<text x="803" y="515" class="lb" text-anchor="start" fill="#7c3aed" stroke="#fff" stroke-width="4" paint-order="stroke">scrape</text>
+<path d="M930,595 L890,595" fill="none" stroke="#7c3aed" stroke-width="2.2" marker-end="url(#m-7c3aed)"/>
+<text x="894" y="583" class="lb" text-anchor="start" fill="#7c3aed" stroke="#fff" stroke-width="4" paint-order="stroke">query</text>
+<path d="M960,400 L1000,400" fill="none" stroke="#7c3aed" stroke-width="2.2" marker-end="url(#m-7c3aed)"/>
+<path d="M985,735 L985,645" fill="none" stroke="#2563eb" stroke-width="2.2" marker-end="url(#m-2563eb)"/>
+<text x="993" y="672" class="lb" text-anchor="start" fill="#2563eb" stroke="#fff" stroke-width="4" paint-order="stroke">view</text>
+<rect x="1030" y="715" width="220" height="110" rx="10" fill="#fff" stroke="#cbd5e1"/>
+<line x1="1046" y1="740" x2="1086" y2="740" stroke="#2563eb" stroke-width="3"/><text x="1096" y="744" class="s">request / model flow</text>
+<line x1="1046" y1="760" x2="1086" y2="760" stroke="#16a34a" stroke-width="3"/><text x="1096" y="764" class="s">CI/CD and deploy</text>
+<line x1="1046" y1="780" x2="1086" y2="780" stroke="#ea580c" stroke-width="3"/><text x="1096" y="784" class="s">retraining loop</text>
+<line x1="1046" y1="800" x2="1086" y2="800" stroke="#7c3aed" stroke-width="3"/><text x="1096" y="804" class="s">monitoring</text>
+</svg>

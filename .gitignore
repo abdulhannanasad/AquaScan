@@ -25,3 +25,11 @@ mlflow.db
 
 # Local commit staging packages (meta-folder for applying commits)
 commits/
+
+# Phase 2 runtime artefacts
+logs/
+mlflow.db
+.ruff_cache/
+.pytest_cache/
+report/screenshots/*
+!report/screenshots/.gitkeep

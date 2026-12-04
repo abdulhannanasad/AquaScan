@@ -1,0 +1,5 @@
+# CI: linting and tests (install CPU PyTorch first, see requirements-api.txt)
+-r requirements-api.txt
+pytest>=8.0
+httpx>=0.27              # FastAPI TestClient
+ruff>=0.6

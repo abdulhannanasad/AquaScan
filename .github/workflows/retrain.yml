@@ -1,0 +1,114 @@
+name: Retrain
+
+# Retraining hook. Started by hand (Actions tab > Retrain > Run workflow) or by the API's POST /retrain
+# endpoint (manually, or automatically when drift persists and AUTO_RETRAIN=1).
+#
+# It re-runs the DVC training stages on the DVC-tracked dataset, logs to DagsHub MLflow (which registers new
+# versions in Staging), evaluates, applies a quality gate, refreshes the drift reference, pushes to DVC storage,
+# opens a branch with the new dvc.lock / metrics, and asks the running API to reload its models.
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Why are we retraining?
+        required: false
+        default: manual
+      models:
+        description: Which models to retrain
+        type: choice
+        options: [both, classifier, segmentation]
+        default: both
+
+concurrency:
+  group: retrain
+  cancel-in-progress: false
+
+permissions:
+  contents: write # push the retrain/<run> branch
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      REASON: ${{ inputs.reason }} # always referenced as "$REASON": never interpolate inputs into shell code
+      MODELS: ${{ inputs.models }}
+      DAGSHUB_REPO_OWNER: ${{ secrets.DAGSHUB_REPO_OWNER }}
+      DAGSHUB_REPO_NAME: ${{ secrets.DAGSHUB_REPO_NAME }}
+      MLFLOW_TRACKING_USERNAME: ${{ secrets.MLFLOW_TRACKING_USERNAME }}
+      MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
+      DAGSHUB_TOKEN: ${{ secrets.MLFLOW_TRACKING_PASSWORD }} # a DagsHub access token doubles as the DVC S3 key
+    steps:
+      - name: Retrain request
+        run: |
+          echo "reason: $REASON"
+          echo "models: $MODELS"
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install system and Python dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1
+          python -m pip install --upgrade pip
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      - name: Configure the DVC remote (DagsHub)
+        run: |
+          dvc remote modify --local origin access_key_id "$DAGSHUB_TOKEN"
+          dvc remote modify --local origin secret_access_key "$DAGSHUB_TOKEN"
+
+      - name: Pull data and models
+        run: dvc pull
+
+      - name: Retrain classifier
+        if: inputs.models == 'both' || inputs.models == 'classifier'
+        run: dvc repro --force --single-item train_cls_resnet
+
+      - name: Retrain segmentation model
+        if: inputs.models == 'both' || inputs.models == 'segmentation'
+        run: dvc repro --force --single-item train_seg_unet
+
+      - name: Evaluate
+        run: dvc repro evaluate
+
+      - name: Quality gate
+        run: python scripts/quality_gate.py
+
+      - name: Refresh the drift reference
+        run: dvc repro reference
+
+      - name: Push data and models to DVC storage
+        run: dvc push
+
+      - name: Upload metrics
+        uses: actions/upload-artifact@v4
+        with:
+          name: retrain-metrics
+          path: |
+            metrics/*.json
+            dvc.lock
+
+      - name: Commit the new dvc.lock and metrics to a review branch
+        run: |
+          git config user.name "aquascan-retrain-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout -b "retrain/${{ github.run_id }}"
+          git add dvc.lock metrics
+          git diff --cached --quiet || git commit -m "Retrain models (run ${{ github.run_id }}): $REASON"
+          git push origin HEAD
+
+      - name: Ask the running API to reload its models
+        # Skipped (not failed) until API_URL and ADMIN_TOKEN secrets exist.
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$ADMIN_TOKEN" ]; then echo "API_URL / ADMIN_TOKEN not set: skipping reload"; exit 0; fi
+          curl -fsS -X POST "$API_URL/reload-model" -H "X-Admin-Token: $ADMIN_TOKEN"

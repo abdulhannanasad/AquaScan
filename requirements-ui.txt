@@ -1,0 +1,5 @@
+# Streamlit dashboard (UI container)
+streamlit>=1.36
+requests>=2.31
+pillow>=10.0
+numpy>=1.26

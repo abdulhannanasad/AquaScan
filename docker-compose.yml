@@ -1,0 +1,90 @@
+# AquaScan full stack: API + Streamlit UI + Prometheus + Grafana.
+#   docker compose up --build            (local: builds the images)
+#   docker compose pull && docker compose up -d     (server: pulls the images CI pushed to GHCR)
+# Settings come from a .env file next to this one (see .env.example). Nothing here is secret.
+name: aquascan
+
+services:
+  api:
+    image: ${IMAGE_PREFIX:-aquascan}-api:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      # Where models come from: auto = ./models first, then the MLflow registry (DagsHub)
+      MODEL_SOURCE: ${MODEL_SOURCE:-auto}
+      MODEL_STAGE: ${MODEL_STAGE:-Staging}
+      DAGSHUB_REPO_OWNER: ${DAGSHUB_REPO_OWNER:-}
+      DAGSHUB_REPO_NAME: ${DAGSHUB_REPO_NAME:-}
+      MLFLOW_TRACKING_USERNAME: ${MLFLOW_TRACKING_USERNAME:-}
+      MLFLOW_TRACKING_PASSWORD: ${MLFLOW_TRACKING_PASSWORD:-}
+      # Admin endpoints + retraining hook
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      GITHUB_REPO: ${GITHUB_REPO:-}
+      GITHUB_DISPATCH_TOKEN: ${GITHUB_DISPATCH_TOKEN:-}
+      AUTO_RETRAIN: ${AUTO_RETRAIN:-0}
+      # Smoke tests only: serve random weights if no trained model is available
+      ALLOW_UNTRAINED: ${ALLOW_UNTRAINED:-0}
+    volumes:
+      - ./models:/app/models:ro
+      - model-cache:/cache
+      - api-logs:/app/logs
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  ui:
+    image: ${IMAGE_PREFIX:-aquascan}-ui:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      API_URL: http://api:8000
+      GRAFANA_URL: ${GRAFANA_URL:-http://localhost:3000}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "8501:8501"
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      # Localhost only by default (Prometheus has no login). Reach it through an SSH tunnel on a server.
+      - "${PROMETHEUS_BIND:-127.0.0.1}:9090:9090"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}  # change this on any server
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: ${GRAFANA_ANONYMOUS:-false}  # true = anyone can view dashboards (read-only)
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/floodsight.json
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  model-cache:
+  api-logs:
+  prometheus-data:
+  grafana-data:

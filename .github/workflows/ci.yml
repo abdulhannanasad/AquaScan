@@ -1,0 +1,175 @@
+name: CI/CD
+
+# Every push and pull request: lint + tests + build and smoke-test both images.
+# Pushes to main additionally publish the images to GHCR and (optionally) deploy to the EC2 server.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test:
+    name: Lint and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-*.txt
+
+      - name: Install dependencies (CPU-only PyTorch)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-dev.txt
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      - name: Tests (pytest)
+        run: pytest -q
+
+      - name: Validate Prometheus config and alert rules
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/monitoring:/etc/prometheus:ro" \
+            prom/prometheus:v2.55.1 check config /etc/prometheus/prometheus.yml
+
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
+
+  docker:
+    name: Build and test ${{ matrix.name }} image
+    needs: lint-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            file: Dockerfile
+          - name: ui
+            file: frontend/Dockerfile
+    env:
+      PUSH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute image name
+        id: img
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/aquascan-${{ matrix.name }}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          load: true
+          tags: ${{ steps.img.outputs.name }}:ci
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+      - name: Smoke test the API container
+        if: matrix.name == 'api'
+        run: |
+          docker run -d --name api -p 8000:8000 -e ALLOW_UNTRAINED=1 -e MODEL_SOURCE=local "${{ steps.img.outputs.name }}:ci"
+          for i in $(seq 1 40); do curl -fsS http://localhost:8000/health > /dev/null && break; sleep 3; done
+          curl -fsS http://localhost:8000/health
+          docker exec api python -c "import cv2, numpy as np; cv2.imwrite('/tmp/t.png', np.random.randint(0, 255, (96, 96, 3), dtype=np.uint8))"
+          docker cp api:/tmp/t.png ./t.png
+          curl -fsS -F image=@t.png http://localhost:8000/predict | head -c 300; echo
+          curl -fsS http://localhost:8000/metrics | grep -E '^floodsight_requests_total'
+          docker logs api | tail -n 15
+
+      - name: Smoke test the UI container
+        if: matrix.name == 'ui'
+        run: |
+          docker run -d --name ui -p 8501:8501 "${{ steps.img.outputs.name }}:ci"
+          for i in $(seq 1 30); do curl -fsS http://localhost:8501/_stcore/health && break; sleep 2; done
+          curl -fsS http://localhost:8501/_stcore/health
+
+      - name: Log in to GHCR
+        if: env.PUSH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push image
+        if: env.PUSH == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          push: true
+          tags: |
+            ${{ steps.img.outputs.name }}:latest
+            ${{ steps.img.outputs.name }}:sha-${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+
+  deploy:
+    name: Deploy to EC2
+    needs: docker
+    # Switch on by creating the repository variable DEPLOY_ENABLED=true (Settings > Secrets and variables > Actions).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy compose and monitoring config to the server
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+          tar czf - docker-compose.yml monitoring \
+            | ssh -i ~/.ssh/deploy_key "$EC2_USER@$EC2_HOST" 'mkdir -p ~/aquascan && tar xzf - -C ~/aquascan'
+
+      - name: Pull the new images and restart
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy_key "$EC2_USER@$EC2_HOST" \
+            "docker login ghcr.io -u '$ACTOR' --password-stdin \
+             && cd ~/aquascan \
+             && export IMAGE_PREFIX=ghcr.io/$OWNER/aquascan \
+             && docker compose pull api ui \
+             && docker compose up -d --remove-orphans \
+             && docker image prune -f"
+
+      - name: Wait for the API to become healthy
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$EC2_USER@$EC2_HOST" \
+            "curl -fsS --retry 30 --retry-delay 5 --retry-connrefused --retry-all-errors http://localhost:8000/health"
