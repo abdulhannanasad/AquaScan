@@ -141,3 +141,22 @@ stages:
     metrics:
       - metrics/eval_summary.json:
           cache: false
+
+  reference:
+    cmd: python -m pipeline.make_reference
+    deps:
+      - pipeline/make_reference.py
+      - serving/drift.py
+      - serving/inference.py
+      - floodsight/config.py
+      - floodsight/models.py
+      - floodsight/preprocess.py
+      - data/processed/segmentation
+      - data/processed/classification
+      - models/unet_resnet34.pt
+      - models/flood_classifier.pt
+    params:
+      - img_size
+    outs:
+      - metrics/reference_stats.json:
+          cache: false
